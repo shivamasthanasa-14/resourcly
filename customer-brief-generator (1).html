@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Brief Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blueprint:#0B2545;
+    --grid-line:rgba(234,239,245,0.07);
+    --paper:#F4F2EC;
+    --graphite:#1C2430;
+    --graphite-soft:#4A5568;
+    --amber:#E8A33D;
+    --amber-deep:#C97F1E;
+    --ink-light:#EAEFF5;
+    --ink-mid:#AEC0D6;
+    --ok:#4B8A6A;
+    --dim:#B8B2A2;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0/40px 40px,
+      var(--blueprint);
+    color:var(--ink-light);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    padding:48px 20px 80px;
+  }
+  .wrap{max-width:860px;margin:0 auto;}
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    color:var(--amber);
+    text-transform:uppercase;
+    margin-bottom:14px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:'';width:22px;height:1px;background:var(--amber);display:inline-block;}
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(28px,4vw,42px);
+    line-height:1.1;
+    margin:0 0 10px;
+    color:var(--ink-light);
+    letter-spacing:-0.01em;
+  }
+  .sub{
+    font-size:15px;
+    color:var(--ink-mid);
+    max-width:600px;
+    line-height:1.55;
+    margin-bottom:36px;
+  }
+
+  .section{
+    background:var(--paper);
+    color:var(--graphite);
+    border-radius:2px;
+    margin-bottom:28px;
+    position:relative;
+    box-shadow:0 20px 40px -20px rgba(0,0,0,0.5);
+  }
+  .section::before,.section::after{
+    content:'';position:absolute;width:14px;height:14px;
+  }
+  .section::before{top:-1px;left:-1px;border-top:2px solid var(--amber);border-left:2px solid var(--amber);}
+  .section::after{top:-1px;right:-1px;border-top:2px solid var(--amber);border-right:2px solid var(--amber);}
+  .tick-br::before,.tick-br::after{content:'';position:absolute;width:14px;height:14px;}
+  .tick-br::before{bottom:-1px;left:0;border-bottom:2px solid var(--amber);border-left:2px solid var(--amber);}
+  .tick-br::after{bottom:-1px;right:0;border-bottom:2px solid var(--amber);border-right:2px solid var(--amber);}
+  .tick-br{position:absolute;bottom:-1px;left:-1px;right:-1px;height:0;}
+
+  .section-head{
+    display:flex;align-items:baseline;gap:12px;
+    padding:22px 26px 0;
+  }
+  .section-num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;color:var(--amber-deep);font-weight:600;
+    letter-spacing:0.05em;
+  }
+  .section-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;font-size:19px;color:var(--graphite);
+  }
+  .section-body{padding:16px 26px 26px;}
+  .section-desc{font-size:13.5px;color:var(--graphite-soft);margin:0 0 16px;line-height:1.5;}
+
+  textarea{
+    width:100%;min-height:170px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;line-height:1.6;
+    padding:14px;border:1px solid #D8D4C7;border-radius:2px;
+    background:#FCFBF8;color:var(--graphite);resize:vertical;
+  }
+  textarea:focus{outline:2px solid var(--amber);outline-offset:1px;}
+
+  .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
+  button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;font-weight:600;letter-spacing:0.04em;
+    padding:11px 20px;border-radius:2px;border:none;cursor:pointer;
+    text-transform:uppercase;
+  }
+  .btn-primary{background:var(--amber);color:var(--graphite);}
+  .btn-primary:hover{background:var(--amber-deep);}
+  .btn-primary:disabled{background:#D9C9A6;cursor:not-allowed;}
+  .btn-ghost{background:transparent;color:var(--graphite);border:1px solid #C9C4B5;}
+  .btn-ghost:hover{border-color:var(--graphite);}
+
+  .status{font-family:'IBM Plex Mono', monospace;font-size:12px;color:var(--graphite-soft);margin-top:10px;min-height:16px;}
+  .status.err{color:#B4432E;}
+
+  /* signal grid */
+  .signal-grid{display:grid;grid-template-columns:1fr;gap:1px;background:#D8D4C7;border:1px solid #D8D4C7;border-radius:2px;overflow:hidden;}
+  .signal-row{background:#FCFBF8;padding:13px 16px;display:grid;grid-template-columns:22px 1fr;gap:12px;align-items:start;}
+  .signal-row.detected{background:#FBF6EA;}
+  .signal-mark{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;margin-top:1px;}
+  .signal-row.detected .signal-mark{background:var(--amber);color:var(--graphite);}
+  .signal-row:not(.detected) .signal-mark{background:transparent;border:1.5px dashed var(--dim);color:transparent;}
+  .signal-label{font-family:'IBM Plex Mono', monospace;font-size:12.5px;font-weight:600;color:var(--graphite);text-transform:uppercase;letter-spacing:0.03em;margin-bottom:3px;}
+  .signal-row:not(.detected) .signal-label{color:var(--dim);}
+  .signal-evidence{font-size:13px;color:var(--graphite-soft);line-height:1.5;font-style:italic;}
+  .signal-evidence.none{color:var(--dim);font-style:normal;}
+
+  /* brief output */
+  .brief-grid{display:grid;grid-template-columns:1fr;gap:18px;}
+  .field{border-left:2px solid var(--amber);padding-left:14px;}
+  .field h4{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;text-transform:uppercase;letter-spacing:0.08em;
+    color:var(--amber-deep);margin:0 0 6px;
+  }
+  .field p{margin:0;font-size:14px;line-height:1.55;}
+  .field ul{margin:0;padding-left:18px;font-size:14px;line-height:1.6;}
+  .field li{margin-bottom:4px;}
+
+  .titleblock{
+    display:grid;grid-template-columns:repeat(3,1fr);
+    border-top:2px solid var(--graphite);margin-top:8px;
+    font-family:'IBM Plex Mono', monospace;font-size:11px;
+  }
+  .titleblock div{padding:10px 14px;border-right:1px solid #D8D4C7;}
+  .titleblock div:last-child{border-right:none;}
+  .titleblock .lbl{color:var(--graphite-soft);text-transform:uppercase;letter-spacing:0.06em;font-size:9.5px;margin-bottom:3px;}
+  .titleblock .v{color:var(--graphite);font-weight:600;}
+
+  .footnote{
+    text-align:center;font-family:'IBM Plex Mono', monospace;font-size:11px;
+    color:var(--ink-mid);margin-top:36px;line-height:1.6;
+  }
+  #signalSection,#briefSection{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Working prototype</div>
+  <h1>Customer Brief Generator</h1>
+  <p class="sub">A lightweight workflow that turns raw customer meeting notes into a structured business case brief. This demo shows a real output from testing it, the live version connects directly to an AI model.</p>
+
+  <div class="section">
+    <div class="section-head"><span class="section-num">&sect;1</span><span class="section-title">Customer meeting notes</span></div>
+    <div class="section-body">
+      <p class="section-desc">Paste raw notes or a transcript from a customer conversation.</p>
+      <textarea id="notesInput" placeholder="e.g. Call with Head of Procurement at a mid-size machinery manufacturer. They mentioned engineers often redesign parts that already exist because nobody can search across plants..."></textarea>
+      <div class="row">
+        <button class="btn-primary" id="genBtn" onclick="generateBrief()">Generate Brief</button>
+        <button class="btn-ghost" onclick="loadSample('procurement')">Sample: Procurement-led</button>
+        <button class="btn-ghost" onclick="loadSample('finance')">Sample: Finance-led</button>
+        <button class="btn-ghost" onclick="loadSample('engineering')">Sample: Engineering-led</button>
+      </div>
+      <div class="status" id="genStatus"></div>
+    </div>
+    <div class="tick-br"></div>
+  </div>
+
+  <div class="section" id="signalSection">
+    <div class="section-head"><span class="section-num">&sect;2</span><span class="section-title">Signals detected</span></div>
+    <div class="section-body">
+      <p class="section-desc">Checked against six problem areas that seem to come up often based on what is publicly known about Resourcly, this is a guess at the pattern, not a confirmed list.</p>
+      <div class="signal-grid" id="signalGrid"></div>
+    </div>
+    <div class="tick-br"></div>
+  </div>
+
+  <div class="section" id="briefSection">
+    <div class="section-head"><span class="section-num">&sect;3</span><span class="section-title">Customer brief</span></div>
+    <div class="section-body">
+      <div class="brief-grid" id="briefGrid"></div>
+    </div>
+    <div class="tick-br"></div>
+  </div>
+
+  <div class="section">
+    <div class="titleblock">
+      <div><div class="lbl">Prepared by</div><div class="v">Shivam Asthana</div></div>
+      <div><div class="lbl">Status</div><div class="v">Working prototype</div></div>
+      <div><div class="lbl">Rev</div><div class="v">v2.0</div></div>
+    </div>
+    <div class="tick-br"></div>
+  </div>
+
+  <p class="footnote">A rough first pass at the workflow, built from the outside without knowing how Resourcly actually works internally.<br>Would expect the categories and logic to look quite different after a real conversation with the team.</p>
+
+</div>
+
+<script>
+var CATEGORIES = [
+  "Fragmented part portfolios across plants or systems",
+  "Duplicate or near-identical parts",
+  "Excess or idle inventory",
+  "Procurement complexity or supplier sprawl",
+  "Engineering time spent searching for or recreating parts",
+  "Working capital tied up in inventory"
+];
+
+var currentSample = 'procurement';
+
+var NOTES_SAMPLES = {
+  procurement: "Call with Head of Procurement, mid-size German machinery manufacturer (about 3,000 employees, 4 plants).\n\nKey points from the call:\n- They have grown through 2 acquisitions in the last 8 years, each plant still runs its own ERP/PLM setup\n- Procurement lead estimates a lot of duplicate parts across plants but has no way to quantify it\n- Engineers often redesign a part from scratch because they cannot easily search whether something similar already exists in another plant's system\n- Mentioned a recent example: found 6 near identical bracket variants across 3 plants after a manual audit took someone 3 weeks\n- Finance has flagged working capital tied up in inventory as a board level concern this year\n- No immediate plan to consolidate ERP systems, too disruptive, too expensive\n- They tested one other vendor's tool last year but it required a full data migration and they abandoned it after 2 months\n- Open to a pilot on 1-2 plants if it does not require touching their existing systems\n- Procurement lead's manager wants to see a business case with real numbers before greenlighting anything\n- Next step: they said they could pull an inventory export if we tell them exactly what fields we need",
+
+  finance: "Call with CFO and Supply Chain Director, heavy equipment manufacturer, single large site, around 2,500 employees.\n\nNotes:\n- CFO opened the call by saying inventory turns have been flat for 3 years and the board wants a clear plan this quarter\n- Supply Chain Director estimates they are sitting on inventory worth several years of demand for some slow moving parts, no exact figure available yet\n- No mention of duplicate parts or engineering redesign issues in this call\n- Single ERP system, no fragmentation across sites since it is one location\n- CFO specifically asked whether this requires new headcount to run, wants a lean solution\n- Supply Chain Director mentioned they already tag some inventory as slow moving in their current system but have no process to act on it\n- Timeline pressure, CFO wants something to show the board within 2 months\n- Budget owner is clearly the CFO, no ambiguity there",
+
+  engineering: "Call with Director of Engineering, industrial conglomerate with 7 manufacturing sites across Europe, over 8,000 employees.\n\nNotes:\n- Grown through multiple acquisitions over 15 years, each site has its own legacy systems, some still on paper drawings\n- Engineering Director said their biggest frustration is new product development timelines, designers spend weeks searching old drawings and asking colleagues at other sites whether a part already exists\n- Mentioned a recent product launch was delayed by 5 weeks partly due to this\n- Procurement was not on the call and Engineering Director was not sure how involved they currently are\n- No specific mention of inventory value or working capital, focus was entirely on design speed and time to market\n- Said any solution needs to work with scanned paper drawings, not just digital CAD files, since older sites still use paper\n- Has not tried any other vendor for this specific problem\n- Wants to loop in procurement and finance before committing to anything"
+};
+
+var EXAMPLE_RESULTS = {
+  procurement: {
+    signals: [
+      {category:"Fragmented part portfolios across plants or systems", detected:true, evidence:"Each plant still runs its own ERP/PLM setup after two acquisitions"},
+      {category:"Duplicate or near-identical parts", detected:true, evidence:"Found 6 near-identical bracket variants across 3 plants after manual audit"},
+      {category:"Excess or idle inventory", detected:false, evidence:null},
+      {category:"Procurement complexity or supplier sprawl", detected:false, evidence:null},
+      {category:"Engineering time spent searching for or recreating parts", detected:true, evidence:"Engineers often redesign from scratch because they cannot search other plants' systems"},
+      {category:"Working capital tied up in inventory", detected:true, evidence:"Finance flagged working capital tied up in inventory as a board-level concern"}
+    ],
+    brief: {
+      customer_situation: "A mid-size German machinery manufacturer with roughly 3,000 employees and 4 plants has grown through two acquisitions over the past 8 years, leaving each plant operating its own siloed ERP and PLM environment. The company is not planning a full ERP consolidation due to cost and disruption, but leadership is under pressure to demonstrate financial discipline around inventory and engineering efficiency. They are open to a targeted, non-invasive solution and are ready to engage if a credible business case can be built.",
+      key_pain_points: [
+        "No visibility into parts overlap across plants, duplicates cannot be quantified without costly manual audits",
+        "Engineers redesign parts from scratch rather than reusing existing ones from other plants",
+        "Working capital locked in inventory flagged as a board-level concern",
+        "Previous vendor solution failed because it required a full data migration they could not support",
+        "No cross-plant search or harmonization capability without touching existing ERP/PLM systems"
+      ],
+      likely_economic_drivers: [
+        "Board-level pressure to reduce working capital tied up in inventory",
+        "Sunk cost and a failed pilot with a competing tool creating urgency to find a workable alternative",
+        "Engineering inefficiency from part recreation creating measurable design cycle cost",
+        "Finance stakeholder already involved, suggesting active budget scrutiny this year"
+      ],
+      questions_still_missing: [
+        "What is the total current inventory value across the 4 plants?",
+        "What is the estimated annual engineering hours lost to part search and recreation?",
+        "Who owns the final budget decision, procurement lead's manager or finance and the CFO?",
+        "What ERP and PLM systems are in use at each plant, and what data can be exported from each?"
+      ],
+      potential_resourcly_use_case: "Resourcly can connect to each plant's existing ERP and PLM systems without requiring data migration or system consolidation, giving procurement and engineering a unified view of the part portfolio across all four plants. The platform can automatically identify duplicate and near-identical parts, like the bracket variants that took three weeks to find manually, in a fraction of the time and at scale. Starting with a two-plant pilot, Resourcly can surface reuse opportunities for engineers and quantify idle inventory that can be unlocked as working capital, directly feeding the business case the procurement manager needs for board approval.",
+      roi_inputs_required: [
+        "Total inventory value by plant",
+        "Estimated number of active part numbers per plant",
+        "Average engineering hourly cost and estimated hours per year spent searching for or recreating parts",
+        "Volume and cost of parts purchased in the last 12 months that may have near-identical equivalents already on hand",
+        "Number of parts identified as duplicates or candidates for consolidation in the recent manual audit"
+      ],
+      next_meeting_agenda: [
+        "Confirm exact data fields needed from their inventory export and align on pilot plant selection",
+        "Walk through a live demo using sample data to show cross-plant part matching without migration",
+        "Present a draft ROI framework and confirm which inputs they can provide to populate it",
+        "Clarify the internal approval process and who needs to sign off on the pilot",
+        "Agree on a timeline and success criteria for the 1-2 plant pilot"
+      ]
+    }
+  },
+
+  finance: {
+    signals: [
+      {category:"Fragmented part portfolios across plants or systems", detected:false, evidence:null},
+      {category:"Duplicate or near-identical parts", detected:false, evidence:null},
+      {category:"Excess or idle inventory", detected:true, evidence:"Sitting on inventory worth several years of demand for some slow moving parts"},
+      {category:"Procurement complexity or supplier sprawl", detected:false, evidence:null},
+      {category:"Engineering time spent searching for or recreating parts", detected:false, evidence:null},
+      {category:"Working capital tied up in inventory", detected:true, evidence:"Inventory turns have been flat for 3 years, board wants a clear plan"}
+    ],
+    brief: {
+      customer_situation: "A single-site heavy equipment manufacturer with around 2,500 employees is facing direct board pressure on inventory turns, which have been flat for three years. The Supply Chain Director already suspects significant value is tied up in slow-moving parts but has no precise figure. This is a finance-led initiative with the CFO as the clear budget owner and a two-month deadline to show the board a credible plan.",
+      key_pain_points: [
+        "Inventory turns have been flat for three years with no clear improvement plan in place",
+        "Significant value is likely tied up in slow-moving parts, but the exact size of the problem is unknown",
+        "Slow-moving inventory is already tagged in their system but there is no process to act on it",
+        "A two-month board deadline creates pressure to show a credible plan quickly"
+      ],
+      likely_economic_drivers: [
+        "Direct board mandate on inventory turns creates urgency this quarter",
+        "CFO ownership signals a finance-led initiative with real budget authority",
+        "Stated preference for a lean solution suggests appetite for a tool-led fix over adding headcount"
+      ],
+      questions_still_missing: [
+        "What is the total value of inventory currently tagged as slow moving?",
+        "What criteria are currently used to tag inventory as slow moving?",
+        "Is there any duplicate or overlapping part risk within this single site, or is the issue purely aging stock?",
+        "What would count as a credible plan for the board in two months, a pilot result or just a stated approach?"
+      ],
+      potential_resourcly_use_case: "Since this is a single site on one ERP system, the opportunity here is less about cross-plant harmonization and more about acting on inventory the company has already flagged as slow moving but never converted into a plan. Resourcly could help quantify the value of that already-tagged inventory and turn it into a board-ready figure within the two-month window, without adding headcount to run it.",
+      roi_inputs_required: [
+        "Total value of inventory currently tagged as slow moving",
+        "Historical inventory turn ratio for the past 3 years",
+        "Cost of capital or opportunity cost assumption the CFO uses internally",
+        "Existing criteria or thresholds used to flag slow-moving stock"
+      ],
+      next_meeting_agenda: [
+        "Review the current slow-moving inventory tagging criteria and a sample of the data",
+        "Align on what a credible board-ready plan looks like within the two-month timeline",
+        "Discuss a lean, low-headcount path to acting on already-tagged inventory",
+        "Confirm the CFO's approval process and any other stakeholders needed"
+      ]
+    }
+  },
+
+  engineering: {
+    signals: [
+      {category:"Fragmented part portfolios across plants or systems", detected:true, evidence:"Each site has its own legacy systems, some still on paper drawings"},
+      {category:"Duplicate or near-identical parts", detected:false, evidence:null},
+      {category:"Excess or idle inventory", detected:false, evidence:null},
+      {category:"Procurement complexity or supplier sprawl", detected:false, evidence:null},
+      {category:"Engineering time spent searching for or recreating parts", detected:true, evidence:"Designers spend weeks searching old drawings and asking colleagues at other sites"},
+      {category:"Working capital tied up in inventory", detected:false, evidence:null}
+    ],
+    brief: {
+      customer_situation: "An industrial conglomerate with 7 manufacturing sites across Europe and over 8,000 employees has grown through acquisitions over 15 years, leaving sites on a mix of legacy systems, some still using paper drawings. The conversation was engineering-led and driven by new product development delays rather than a finance or procurement mandate. Neither procurement nor finance has been briefed on this yet.",
+      key_pain_points: [
+        "Designers spend weeks searching old drawings and colleagues across sites to check whether a part already exists",
+        "A recent product launch was delayed five weeks partly due to this search process",
+        "Some sites still rely on scanned paper drawings rather than digital CAD files",
+        "Procurement is not yet involved, so the true parts and inventory picture across sites is unclear"
+      ],
+      likely_economic_drivers: [
+        "Time-to-market pressure following a recent, visible launch delay",
+        "Engineering hours lost to manual searching represent a real but currently unmeasured cost",
+        "A broader business case will likely need procurement and finance buy-in that has not happened yet"
+      ],
+      questions_still_missing: [
+        "How many new product launches per year are affected by this kind of delay?",
+        "What proportion of drawings across the 7 sites are still paper-based versus digital CAD?",
+        "Has procurement or finance been briefed on this initiative yet?",
+        "Is there a known duplicate parts problem, or is the issue purely search and discovery time?"
+      ],
+      potential_resourcly_use_case: "The ability to work with scanned paper drawings alongside digital CAD is likely the key differentiator for this customer. Resourcly could help surface existing parts across all 7 sites during the design phase to cut new product development delays, with procurement and finance brought into a broader business case once initial value is shown on the engineering side.",
+      roi_inputs_required: [
+        "Average engineering hours spent per part search across recent projects",
+        "Number of new product development projects per year affected by this issue",
+        "Blended engineering hourly cost",
+        "Estimated cost or revenue impact of the 5-week launch delay mentioned"
+      ],
+      next_meeting_agenda: [
+        "Walk through how the workflow handles scanned paper drawings alongside CAD files",
+        "Estimate engineering hours currently lost to part search across a sample of recent projects",
+        "Discuss timing for looping in procurement and finance",
+        "Agree on which site to use for an initial pilot"
+      ]
+    }
+  }
+};
+
+function loadSample(key){
+  currentSample = key;
+  document.getElementById('notesInput').value = NOTES_SAMPLES[key];
+}
+
+async function generateBrief(){
+  const notes = document.getElementById('notesInput').value.trim();
+  const statusEl = document.getElementById('genStatus');
+  const btn = document.getElementById('genBtn');
+  if(!notes){
+    statusEl.textContent = 'Paste some customer notes first, or load one of the sample scenarios.';
+    statusEl.className = 'status err';
+    return;
+  }
+  btn.disabled = true;
+  statusEl.className = 'status';
+  statusEl.textContent = 'Generating brief...';
+  document.getElementById('signalSection').style.display = 'none';
+  document.getElementById('briefSection').style.display = 'none';
+
+  var result = EXAMPLE_RESULTS[currentSample] || EXAMPLE_RESULTS.procurement;
+
+  setTimeout(function(){
+    renderSignals(result.signals);
+    renderBrief(result.brief);
+    statusEl.textContent = 'Showing a real example output from testing this workflow. A live version connects to an AI model directly.';
+    document.getElementById('signalSection').style.display = 'block';
+    document.getElementById('briefSection').style.display = 'block';
+    document.getElementById('signalSection').scrollIntoView({behavior:'smooth', block:'start'});
+    btn.disabled = false;
+  }, 700);
+}
+
+function renderSignals(signals){
+  const grid = document.getElementById('signalGrid');
+  grid.innerHTML = signals.map(function(s){
+    const detected = !!s.detected;
+    return '<div class="signal-row' + (detected ? ' detected' : '') + '">' +
+      '<div class="signal-mark">' + (detected ? '&check;' : '') + '</div>' +
+      '<div>' +
+        '<div class="signal-label">' + s.category + '</div>' +
+        '<div class="signal-evidence' + (detected ? '' : ' none') + '">' + (detected ? ('"' + s.evidence + '"') : 'Not mentioned in notes') + '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function renderBrief(b){
+  const grid = document.getElementById('briefGrid');
+  const listField = function(label, items){
+    return '<div class="field"><h4>' + label + '</h4><ul>' + (items||[]).map(function(i){return '<li>'+i+'</li>';}).join('') + '</ul></div>';
+  };
+  const textField = function(label, text){
+    return '<div class="field"><h4>' + label + '</h4><p>' + (text||'') + '</p></div>';
+  };
+
+  grid.innerHTML = [
+    textField('Customer Situation', b.customer_situation),
+    listField('Key Pain Points', b.key_pain_points),
+    listField('Likely Economic Drivers', b.likely_economic_drivers),
+    listField('Questions Still Missing', b.questions_still_missing),
+    textField('Potential Resourcly Use Case', b.potential_resourcly_use_case),
+    listField('ROI Inputs Required', b.roi_inputs_required),
+    listField('Next Meeting Agenda', b.next_meeting_agenda)
+  ].join('');
+}
+</script>
+</body>
+</html>
